@@ -1,0 +1,61 @@
+/* Overnight payroll run companion (feature payroll_run). Removable: everything is scoped to #view-payrollrun and the
+   few shared form styles it uses are repeated here, so it still looks right if other payroll screens are removed. */
+#view-payrollrun .pb-empty{padding:30px 0;text-align:center}
+#view-payrollrun .pb-dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none;background:var(--mut)}
+#view-payrollrun .pb-in,#view-payrollrun .pi-field input,#view-payrollrun .pi-field select{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:9px;color:var(--txt);font:13.5px Inter;padding:7px 10px;outline:0;color-scheme:dark}
+#view-payrollrun .pb-rule,#view-payrollrun .pb-teams{background:rgba(0,0,0,.25);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;margin:10px 0}
+#view-payrollrun .pb-teams-h{font-weight:600;font-size:13px;color:var(--cyan2);margin-bottom:6px}
+#view-payrollrun .pb-small{font-size:11.5px;margin-top:6px}
+#view-payrollrun .pi-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#view-payrollrun .pi-field{display:flex;flex-direction:column;gap:5px}
+#view-payrollrun .pi-field.wide{grid-column:1/-1}
+#view-payrollrun .pi-field label,#view-payrollrun .pi-label{font-size:12px;color:var(--mut);display:block;margin:6px 0 4px}
+#view-payrollrun .pi-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#view-payrollrun .pi-loading{animation:fadeIn 1s infinite alternate}
+#view-payrollrun .pb-t{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
+#view-payrollrun .pb-t th{text-align:left;color:var(--mut);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
+#view-payrollrun .pb-t td{padding:4px 6px;border-bottom:1px solid rgba(80,200,255,.08)}
+#view-payrollrun .pb-t .pb-in{width:100%}
+
+.pr-top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.pr-title{font-size:15px}
+.pr-sec{font-weight:600;font-size:13px;color:var(--cyan2);margin:18px 0 8px}
+.pr-card{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:rgba(0,0,0,.22);border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:10px 12px;color:var(--txt);font:inherit;cursor:pointer;margin-bottom:8px}
+.pr-card:hover{border-color:var(--line2)}
+.pr-card-t{display:flex;flex-direction:column;gap:3px;font-size:13px}
+.pr-card.red,.pr-banner.red{border-left-color:var(--red)}.pr-card.amber,.pr-banner.amber{border-left-color:var(--spark)}
+.pr-card.green,.pr-banner.green{border-left-color:var(--green)}.pr-card.grey,.pr-banner.grey{border-left-color:var(--mut)}
+.pr-card.red .pb-dot,.pr-banner.red .pb-dot{background:var(--red)}.pr-card.amber .pb-dot,.pr-banner.amber .pb-dot{background:var(--spark)}
+.pr-card.green .pb-dot,.pr-banner.green .pb-dot{background:var(--green)}
+.pr-banner{display:flex;gap:10px;align-items:flex-start;background:rgba(0,0,0,.25);border:1px solid var(--line);border-left-width:5px;border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.pr-banner b{font-size:14.5px;display:block}.pr-banner span{color:var(--mut);font-size:12.5px}
+.pr-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pr-steps{display:flex;flex-direction:column;gap:6px}
+.pr-step{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:rgba(0,0,0,.2)}
+.pr-step.current{border-color:var(--line2);background:rgba(63,216,255,.06)}
+.pr-step.done{opacity:.8}.pr-step.problem{border-color:rgba(255,77,109,.5)}
+.pr-num{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-size:12px;color:var(--cyan2)}
+.pr-step.done .pr-num{background:var(--green);color:#062;border-color:var(--green)}
+.pr-step.problem .pr-num{background:var(--red);color:#fff;border-color:var(--red)}
+.pr-step-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:13.5px}
+.pr-step-m>.muted{font-size:12px}
+.pr-meta{font-size:12px;color:var(--mut)}
+.pr-prob{font-size:12.5px;color:#ff8fa3}
+.pr-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pr-chip{font-size:11px;border-radius:20px;padding:1px 8px;border:1px solid var(--line);margin-right:6px;color:var(--mut)}
+.pr-chip.red{color:var(--red);border-color:rgba(255,77,109,.45)}.pr-chip.amber{color:var(--spark);border-color:rgba(255,194,32,.45)}
+.pr-chip.green{color:var(--green);border-color:rgba(47,227,154,.4)}
+.pr-link{background:none;border:0;color:var(--link);font:12px Inter;cursor:pointer;padding:2px 4px}
+.pr-link:disabled{opacity:.35;cursor:default}
+.pr-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12.5px}
+.pr-inline input{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;color:var(--txt);font:13px Inter;padding:6px 9px;color-scheme:dark;min-width:260px}
+.pr-inline.box{background:rgba(0,0,0,.25);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin:10px 0}
+.pr-preview{margin-top:10px;font-size:12.5px}
+.pr-preview pre{white-space:pre-wrap;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:12.5px/1.5 Inter;margin-top:6px}
+.pr-alert{font-size:12.5px;padding:5px 0;border-top:1px solid var(--line)}.pr-alert a{color:var(--link)}
+.pr-log{display:flex;flex-direction:column;font-size:12.5px}
+.pr-ev{display:grid;grid-template-columns:170px 1fr 170px 60px;gap:10px;padding:6px 0;border-top:1px solid var(--line);align-items:baseline}
+.pr-ev.void>span:nth-child(2){text-decoration:line-through;opacity:.6}
+.pr-rrow{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0;font-size:13px}
+.pr-row-btns{white-space:nowrap}
+@media (max-width:900px){.pr-step{flex-wrap:wrap}.pr-btns{justify-content:flex-start}.pr-ev{grid-template-columns:1fr}#view-payrollrun .pi-fields{grid-template-columns:1fr}}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Dashboard | Jarvis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/static/app.css" />
+</head>
+<!-- Full-screen ServiceNow dashboard: one dashboard, live, with the same editing as the ServiceNow screen in Jarvis.
+     Served by GET /dashboards/{id} (app.py), which inserts the icon sprite from index.html at ICON_SPRITE. -->
+<body data-sn-mode="full" class="sn-full">
+<main class="sn-full-main">
+  <section class="view active" id="view-servicenow">
+    <div class="sn-full-top">
+      <a class="sn-full-brand" href="/" title="Open Jarvis">J.A.R.V.I.S.</a>
+      <span class="sub">ServiceNow dashboard, live with your own access</span>
+      <span class="sn-full-gap"></span>
+      <button class="btn ghost sm" id="snIncidentBtn" type="button"><svg><use href="#i-edit"/></svg>My incident</button>
+      <button class="btn ghost sm" id="snCreateBtn" type="button"><svg><use href="#i-plus"/></svg>New incident</button>
+    </div>
+    <div id="snBody"><div class="sn-grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></div>
+  </section>
+</main>
+<div id="modal" class="modal hidden"><div class="modal-card hud">
+  <div class="panel-h"><span class="ttl" id="modalTitle"></span><button class="icon-btn" id="modalClose" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+  <div id="modalBody"></div>
+</div></div>
+<div id="toasts"></div>
+<!--ICON_SPRITE-->
+<script src="/static/snow-shell.js"></script>
+<script src="/static/snow-charts.js"></script>
+<script src="/static/jira-dash.js"></script>
+<script src="/static/servicenow.js"></script>
+</body>
+</html>

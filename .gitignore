@@ -1,0 +1,23 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+.env.local
+.DS_Store
+Thumbs.db
+node_modules/
+venv/
+.venv/
+*.db
+*.sqlite3
+*.log
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.token_cache/
+.token_cache.json
+.credentials_cache.json
+# local data
+data/

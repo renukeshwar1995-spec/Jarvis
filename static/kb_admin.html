@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Jarvis knowledge base | Admin</title>
+<style>
+  :root { --bg:#0b1220; --panel:#111a2e; --line:#22304d; --text:#e6edf7; --mute:#93a3bf; --accent:#2ab0ff; --ok:#3ddc97; --warn:#ffc65c; --bad:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 "Segoe UI", Inter, system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:18px 28px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; letter-spacing:.3px; }
+  header .who { color:var(--mute); margin-left:auto; }
+  header a { color:var(--accent); text-decoration:none; }
+  main { padding:20px 28px; max-width:1320px; margin:0 auto; display:grid; gap:18px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .panel h2 { font-size:15px; margin:0 0 10px; }
+  .note { color:var(--mute); font-size:13px; margin:4px 0 0; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  button { font:inherit; border:1px solid var(--line); background:#18233c; color:var(--text); padding:7px 12px; border-radius:7px; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#04121f; font-weight:600; }
+  button.danger { color:var(--bad); }
+  button.small { padding:3px 9px; font-size:12px; }
+  input, textarea, select { font:inherit; color:var(--text); background:#0d1528; border:1px solid var(--line); border-radius:7px; padding:7px 9px; width:100%; }
+  textarea { min-height:120px; resize:vertical; }
+  label { display:block; font-size:12px; color:var(--mute); margin-bottom:4px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mute); font-weight:500; font-size:12px; }
+  td.q { width:42%; }
+  td.q .a { color:var(--mute); font-size:12px; margin-top:3px; white-space:pre-wrap; max-height:3.2em; overflow:hidden; }
+  .badge { display:inline-block; font-size:11px; padding:2px 7px; border-radius:20px; border:1px solid currentColor; }
+  .live { color:var(--ok); } .draft { color:var(--warn); } .expired { color:var(--bad); }
+  .grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; }
+  .grid .wide { grid-column: span 4; } .grid .half { grid-column: span 2; }
+  #msg { min-height:20px; }
+  #msg.err { color:var(--bad); } #msg.ok { color:var(--ok); }
+  .hidden { display:none !important; }
+  .chips span { display:inline-flex; gap:6px; align-items:center; background:#0d1528; border:1px solid var(--line); border-radius:20px; padding:3px 6px 3px 10px; margin:0 6px 6px 0; }
+  .test-out { margin-top:8px; color:var(--mute); }
+  .test-out b { color:var(--text); }
+  #denied { text-align:center; padding:60px 20px; }
+  .features { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:12px; }
+  .feature { border:1px solid var(--line); border-radius:9px; padding:12px 14px; background:#0d1528; }
+  .feature h3 { font-size:14px; margin:0 0 4px; }
+  .feature .sub { color:var(--mute); font-size:12px; margin:8px 0 4px; }
+  .feature .chips span { background:var(--panel); }
+  .feature .mine { color:var(--ok); font-size:11px; }
+  .feature .tag { color:var(--mute); font-size:11px; }
+  .feature .none { color:var(--mute); font-size:12px; font-style:italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Jarvis knowledge base</h1>
+  <span class="note" id="liveNote"></span>
+  <span class="who" id="who"></span>
+  <a href="/">Back to Jarvis</a>
+</header>
+
+<main>
+  <div id="msg" role="status"></div>
+
+  <section class="panel hidden" id="denied">
+    <h2>You're not a knowledge-base editor</h2>
+    <p class="note">Ask an existing editor to add your email on this page.</p>
+  </section>
+
+  <section class="panel hidden" id="testPanel">
+    <h2>Try a question</h2>
+    <div class="row">
+      <input id="testQ" placeholder="e.g. how do I stop Jarvis from talking?" style="flex:1" />
+      <button id="testBtn">Check</button>
+    </div>
+    <div class="test-out" id="testOut"></div>
+    <p class="note">Shows whether Jarvis would answer from a <b>live</b> entry. Scope (country, location, business unit) isn't checked here.</p>
+  </section>
+
+  <section class="panel hidden" id="formPanel">
+    <h2 id="formTitle">New entry</h2>
+    <form id="form" autocomplete="off">
+      <div class="grid">
+        <div><label for="f-kind">Type</label>
+          <select id="f-kind"><option value="faq">FAQ / how-to</option><option value="directory">Directory (where to find things)</option></select></div>
+        <div><label for="f-valid">Valid until (optional)</label><input id="f-valid" type="date" /></div>
+        <div class="half"><label for="f-owner">Owner (who keeps it correct)</label><input id="f-owner" maxlength="200" /></div>
+        <div class="wide"><label for="f-question">Question (how associates usually ask it)</label><input id="f-question" maxlength="300" required /></div>
+        <div class="wide"><label for="f-answer">Answer (Jarvis says this in its own words; keep it short and exact)</label><textarea id="f-answer" maxlength="4000" required></textarea></div>
+        <div class="wide"><label for="f-keywords">Keywords and phrases, comma separated (other ways people ask; these decide matching)</label><input id="f-keywords" maxlength="500" placeholder="e.g. stop talking, interrupt, be quiet" /></div>
+        <div><label for="f-countries">Countries (2-letter, blank = all)</label><input id="f-countries" maxlength="200" placeholder="IN, US" /></div>
+        <div><label for="f-locations">Locations (city/state, blank = all)</label><input id="f-locations" maxlength="300" placeholder="Chennai, Bengaluru" /></div>
+        <div class="half"><label for="f-bus">Business units (blank = all)</label><input id="f-bus" maxlength="300" placeholder="Global Tech" /></div>
+        <div class="half"><label for="f-url">Official link (https://, shown on screen, never spoken)</label><input id="f-url" maxlength="1000" placeholder="https://..." /></div>
+        <div class="half"><label for="f-label">Link label</label><input id="f-label" maxlength="120" /></div>
+        <div class="wide row"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--text)"><input id="f-enabled" type="checkbox" style="width:auto" /> Live (Jarvis can use it)</label></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button type="submit" class="primary">Save</button>
+        <button type="button" id="cancelBtn">Cancel</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel hidden" id="listPanel">
+    <div class="row" style="margin-bottom:10px">
+      <h2 style="margin:0">Entries <span class="note" id="count"></span></h2>
+      <input id="filter" placeholder="Filter" style="max-width:260px;margin-left:auto" />
+      <button id="newBtn" class="primary">New entry</button>
+      <button id="starterBtn">Load starter entries</button>
+      <button id="enableDraftsBtn">Make all drafts live</button>
+    </div>
+    <table>
+      <thead><tr><th>Status</th><th>Type</th><th>Question / answer</th><th>Applies to</th><th>Valid until</th><th>Updated</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="note">Starter entries load as drafts so you can review them first. Loading never overwrites an entry you already have.</p>
+  </section>
+
+  <section class="panel hidden" id="editorsPanel">
+    <h2>Editors</h2>
+    <div class="chips" id="editors"></div>
+    <div class="row" style="margin-top:6px">
+      <input id="editorEmail" type="email" placeholder="name@example.com" style="max-width:320px" />
+      <button id="addEditorBtn">Add editor</button>
+    </div>
+    <p class="note">Editors can change every entry and the editor list. Built-in editors can't be removed here.</p>
+  </section>
+
+  <section class="panel hidden" id="featuresPanel">
+    <h2>Feature access</h2>
+    <p class="note" style="margin:0 0 10px">These Jarvis features are hidden from everyone except the AD groups and people listed here.
+      Editors always see every feature. Groups are matched against the groups the person belongs to <b>directly</b>;
+      for a group inside another group, add the inner group or the person's email.</p>
+    <div class="features" id="features"></div>
+    <p class="note" id="featuresNote"></p>
+  </section>
+</main>
+<script src="/static/kb_admin.js"></script>
+</body>
+</html>
