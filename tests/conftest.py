@@ -9,6 +9,10 @@ for var in ("MS_GRAPH_TOKEN", "MCP_PROXY_URL", "MCP_TOKEN", "OIDC_USERINFO_URL",
             "KB_EDITORS", "LOCAL_USER_GROUPS"):
     os.environ[var] = ""
 os.environ["LOCAL_USER_EMAIL"] = "me@example.com"
+# No Microsoft sign-in or gateway in tests (jarvis_config.json defaults would otherwise apply), and a throwaway data dir.
+os.environ["JARVIS_CLIENT_ID"] = ""
+os.environ["JARVIS_GATEWAY_URL"] = ""
+os.environ["JARVIS_DATA_DIR"] = tempfile.mkdtemp(prefix="jarvis-test-data-")
 # Sample-org settings the tests are written against (fictional Contoso).
 os.environ["ORG_DOMAINS"] = "contoso.com"
 os.environ["JIRA_BASE_URL"] = "https://jira.contoso.com"

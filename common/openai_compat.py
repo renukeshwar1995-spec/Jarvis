@@ -5,6 +5,11 @@ Config (from .env / environment):
     LLM_BASE_URL     - e.g. https://api.openai.com/v1  or  http://localhost:11434/v1
     LLM_CHAT_FAMILY  - model name sent as "model" (e.g. gpt-4o-mini)
 
+Gateway mode (the installed app): when JARVIS_GATEWAY_URL is set and LLM_API_KEY is not, every call goes to the
+Jarvis Gateway instead, authenticated with the signed-in user's Microsoft token (common.ms_auth). The gateway holds
+the provider keys and picks the model; the app asks for the alias in JARVIS_GATEWAY_MODEL (default jarvis-default).
+Setting LLM_API_KEY switches back to calling a provider directly (developers, offline use).
+
 Same surface services/llm.py used: set_auth(), chat(), achat(), astream_chat(), and LLMProxyError.
 """
 from __future__ import annotations
@@ -36,24 +41,45 @@ def _detail(resp_text: str) -> str:
         return resp_text[:500]
 
 
+def gateway_url() -> str:
+    return (os.environ.get("JARVIS_GATEWAY_URL") or "").strip().rstrip("/")
+
+
+def gateway_mode() -> bool:
+    """True when LLM calls go through the Jarvis Gateway (no provider key of our own configured)."""
+    return bool(gateway_url()) and not (os.environ.get("LLM_API_KEY") or "").strip()
+
+
+SIGN_IN_NEEDED = "Sign in with Microsoft to use Jarvis AI."
+
+
 class OpenAICompatClient:
     def __init__(self, base_url: str | None = None, api_key: str | None = None) -> None:
-        self._base_url = (base_url or os.environ.get("LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+        self._gateway = base_url is None and api_key is None and gateway_mode()
+        default = f"{gateway_url()}/v1" if self._gateway else (os.environ.get("LLM_BASE_URL") or "https://api.openai.com/v1")
+        self._base_url = (base_url or default).rstrip("/")
         self._api_key = api_key if api_key is not None else os.environ.get("LLM_API_KEY", "")
 
     def set_auth(self, _request_or_token: Any = None) -> "OpenAICompatClient":
-        """Kept for compatibility: auth comes from LLM_API_KEY, not the incoming request."""
+        """Kept for compatibility: auth comes from LLM_API_KEY or the Microsoft sign-in, not the incoming request."""
         return self
 
     def _headers(self) -> dict[str, str]:
         h = {"Content-Type": "application/json"}
-        if self._api_key:
-            h["Authorization"] = f"Bearer {self._api_key}"
+        key = self._api_key
+        if self._gateway:
+            from common import ms_auth
+            key = ms_auth.gateway_token() or ""
+            if not key:
+                raise LLMProxyError(401, SIGN_IN_NEEDED)
+        if key:
+            h["Authorization"] = f"Bearer {key}"
         return h
 
-    @staticmethod
-    def _body(family: str, messages: list[dict], system: str | None, temperature: float | None,
+    def _body(self, family: str, messages: list[dict], system: str | None, temperature: float | None,
               max_tokens: int | None, top_p: float | None, stream: bool = False) -> dict[str, Any]:
+        if self._gateway:                      # the gateway decides the real model; we ask for an alias
+            family = os.environ.get("JARVIS_GATEWAY_MODEL") or "jarvis-default"
         msgs = ([{"role": "system", "content": system}] if system else []) + list(messages)
         body: dict[str, Any] = {"model": family, "messages": msgs}
         if temperature is not None: body["temperature"] = temperature

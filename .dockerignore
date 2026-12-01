@@ -1,0 +1,9 @@
+venv/
+.venv/
+.env
+data/
+gateway-data/
+build/
+dist/
+**/__pycache__
+.git

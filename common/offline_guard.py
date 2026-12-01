@@ -4,7 +4,8 @@ When DEMO_MODE=true (default when LOCAL_DEV=true), every outbound HTTP request m
 checked against an allowlist:
     * the host in LLM_BASE_URL (your OpenAI-compatible provider)
     * localhost / 127.0.0.1 / ::1
-    * integrations you have configured yourself: Microsoft Graph (when MS_GRAPH_TOKEN is set), MCP_PROXY_URL,
+    * Microsoft sign-in + Graph (when JARVIS_CLIENT_ID or MS_GRAPH_TOKEN is set) and the Jarvis Gateway
+    * integrations you have configured yourself: MCP_PROXY_URL,
       SERVICENOW_MCP_URL and OIDC_USERINFO_URL
     * any hosts listed in ALLOWED_HOSTS (comma-separated, optional)
 Anything else is refused before a connection is opened. Integration code already treats a failed call as
@@ -38,8 +39,11 @@ def _allowed_hosts() -> set[str]:
     hosts = {"localhost", "127.0.0.1", "::1"}
     urls = [os.environ.get("LLM_BASE_URL") or "https://api.openai.com/v1",
             os.environ.get("MCP_PROXY_URL"), os.environ.get("SERVICENOW_MCP_URL"), os.environ.get("OIDC_USERINFO_URL")]
-    if (os.environ.get("MS_GRAPH_TOKEN") or "").strip():
+    if (os.environ.get("MS_GRAPH_TOKEN") or "").strip() or (os.environ.get("JARVIS_CLIENT_ID") or "").strip():
         urls.append(os.environ.get("MS_GRAPH_BASE_URL") or "https://graph.microsoft.com/v1.0")
+    if (os.environ.get("JARVIS_CLIENT_ID") or "").strip():          # Microsoft sign-in (Connect Microsoft 365)
+        urls += ["https://login.microsoftonline.com", "https://login.live.com"]
+    urls.append(os.environ.get("JARVIS_GATEWAY_URL"))               # Jarvis Gateway (the app's LLM endpoint)
     for url in urls:
         host = urlsplit(url or "").hostname
         if host:

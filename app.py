@@ -17,9 +17,9 @@ from pathlib import Path
 
 import anyio
 
-from dotenv import load_dotenv
+from common import app_config
 
-load_dotenv()
+app_config.load()   # data folder, optional .env overrides and the shipped jarvis_config.json defaults
 
 from common import offline_guard  # noqa: E402
 
@@ -35,6 +35,8 @@ from services import agent, cache, demo_data, email_triage, feature_access, jira
 from services.identity import enrich_from_graph, resolve_profile  # noqa: E402
 from services.memory import Memory  # noqa: E402
 from common.auth import resolve_token  # noqa: E402
+from common import ms_auth  # noqa: E402
+from urllib.parse import quote  # noqa: E402
 from common.mcp import MCPOAuthRequired  # noqa: E402
 from concurrent.futures import Future, ThreadPoolExecutor  # noqa: E402
 
@@ -548,11 +550,36 @@ def api_board_teams(body: BoardTeamsReq, request: Request):
 
 
 @app.get("/api/microsoft/connect")
-def api_ms_connect(request: Request):
+def api_ms_connect(request: Request, kind: str = Query("work", pattern="^(work|personal)$")):
     try:
-        return {"auth_url": m365.connect_url(request, _public_url(request) + "/?connected=1")}
+        return {"auth_url": m365.connect_url(request, _public_url(request) + "/?connected=1", kind=kind),
+                "sign_in": ms_auth.configured()}
     except Exception as e:
         raise HTTPException(502, f"Couldn't start Microsoft sign-in: {e}")
+
+
+@app.api_route("/auth/callback", methods=["GET", "POST"])
+async def auth_callback(request: Request):
+    """Microsoft sends the user back here after sign-in (registered redirect URI: http://localhost/auth/callback).
+    Normally a form POST (the sign-in code stays out of the address bar and history); GET is accepted too."""
+    from urllib.parse import parse_qsl
+    params = dict(request.query_params)
+    if request.method == "POST":
+        params.update(parse_qsl((await request.body()).decode("utf-8", "replace")))
+    try:
+        await run_in_threadpool(ms_auth.finish_login, params)
+    except Exception as e:
+        log.warning("Microsoft sign-in failed: %s", e)
+        return RedirectResponse("/?ms_error=" + quote(str(e)[:300]), status_code=303)
+    cache.invalidate(resolve_profile(request).user_id)
+    return RedirectResponse("/?connected=1", status_code=303)
+
+
+@app.get("/api/account")
+def api_account():
+    """Sign-in state for the desktop app: Microsoft account, and whether Jarvis AI (the gateway) is reachable."""
+    return {"sign_in_available": ms_auth.configured(), "account": ms_auth.account(),
+            "ai": llm.ai_status()}
 
 
 @app.post("/api/microsoft/disconnect")

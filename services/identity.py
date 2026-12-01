@@ -32,11 +32,22 @@ def userinfo_url() -> str:
     return (os.environ.get("OIDC_USERINFO_URL") or "").strip()
 
 
+def _signed_in() -> dict | None:
+    try:
+        from common import ms_auth
+        return ms_auth.account()
+    except Exception as e:                    # never let a token-cache problem break the app
+        log.info("couldn't read the Microsoft account: %s", e)
+        return None
+
+
 def local_user() -> dict:
-    """The single local user configured in .env."""
-    email = (os.environ.get("LOCAL_USER_EMAIL") or "me@example.com").strip().lower()
+    """The person using this copy of Jarvis: the Microsoft account they signed in with, else LOCAL_USER_* in .env."""
+    acc = _signed_in()
+    email = ((acc or {}).get("username") or os.environ.get("LOCAL_USER_EMAIL") or "me@example.com").strip().lower()
     groups = [g.strip() for g in (os.environ.get("LOCAL_USER_GROUPS") or "").split(",") if g.strip()]
-    return {"email": email, "name": (os.environ.get("LOCAL_USER_NAME") or "").strip() or email.split("@")[0],
+    name = ((acc or {}).get("name") or os.environ.get("LOCAL_USER_NAME") or "").strip()
+    return {"email": email, "name": name or email.split("@")[0],
             "title": os.environ.get("LOCAL_USER_TITLE") or "", "department": os.environ.get("LOCAL_USER_DEPARTMENT") or "",
             "location": os.environ.get("LOCAL_USER_LOCATION") or "", "country": os.environ.get("LOCAL_USER_COUNTRY") or "",
             "groups": groups}

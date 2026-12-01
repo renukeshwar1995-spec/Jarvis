@@ -46,6 +46,12 @@ def _base() -> str:
 
 
 def _token() -> str:
+    """The signed-in user's token (Connect Microsoft 365), else a pasted MS_GRAPH_TOKEN (developer fallback)."""
+    from common import ms_auth
+    if ms_auth.configured():
+        tok = ms_auth.graph_token()
+        if tok:
+            return tok
     tok = (os.environ.get("MS_GRAPH_TOKEN") or "").strip()
     return tok[7:].strip() if tok.lower().startswith("bearer ") else tok
 
@@ -88,7 +94,9 @@ def graph_request(request: Any, method: str, path: str, *, params: dict | None =
 def check_connection(request: Any) -> dict:
     """{"connected", "upn", "reauth_required"}: connected when MS_GRAPH_TOKEN is set and accepted by Graph."""
     if not _token():
-        return {"connected": False, "upn": None, "reauth_required": False}
+        from common import ms_auth
+        signed_in_before = ms_auth.configured() and ms_auth.account() is not None
+        return {"connected": False, "upn": None, "reauth_required": signed_in_before}
     try:
         me = graph_request(request, "GET", "me", params={"$select": "userPrincipalName,mail"}).json()
         return {"connected": True, "upn": me.get("userPrincipalName") or me.get("mail"), "reauth_required": False}
@@ -98,11 +106,24 @@ def check_connection(request: Any) -> dict:
         raise
 
 
-def get_connect_url(request: Any, return_url: str) -> str:
-    """There is no hosted sign-in flow: point the user at Graph Explorer to get a token for MS_GRAPH_TOKEN."""
+def callback_url(request: Any) -> str:
+    """Where Microsoft sends the user back after sign-in. Always 'localhost' (that is what the app registration
+    allows for desktop apps, on any port)."""
+    port = getattr(getattr(request, "url", None), "port", None) or int(os.environ.get("JARVIS_PORT", "8081"))
+    return f"http://localhost:{port}/auth/callback"
+
+
+def get_connect_url(request: Any, return_url: str, kind: str = "work") -> str:
+    """Microsoft sign-in URL when the app registration is configured; otherwise Graph Explorer, to copy a token
+    into MS_GRAPH_TOKEN by hand (developer fallback)."""
+    from common import ms_auth
+    if ms_auth.configured():
+        return ms_auth.start_login(kind, callback_url(request))
     return os.environ.get("MS_GRAPH_CONNECT_URL") or GRAPH_EXPLORER_URL
 
 
 def disconnect(request: Any) -> None:
-    """Forget the token for this process (remove MS_GRAPH_TOKEN from .env to make it permanent)."""
+    """Sign out of Microsoft and forget any pasted token for this process."""
+    from common import ms_auth
+    ms_auth.sign_out()
     os.environ.pop("MS_GRAPH_TOKEN", None)

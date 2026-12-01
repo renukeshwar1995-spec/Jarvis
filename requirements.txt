@@ -9,3 +9,5 @@ openpyxl>=3.1
 pypdf>=5.0
 pytest>=7.0.0
 pytest-cov>=4.0.0
+msal>=1.30
+msal-extensions>=1.2

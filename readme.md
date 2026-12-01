@@ -6,6 +6,21 @@ routines, a knowledge base, and optional Microsoft 365, Jira and ServiceNow inte
 It runs entirely on your own machine. Data is stored in a local SQLite file, AI calls go to any OpenAI-compatible API
 you configure, and every integration is optional. Without one, that feature shows clearly-labelled demo data.
 
+## Shipping Jarvis to users
+
+Jarvis can be packaged as a Windows installer. Users install it, click **Connect Microsoft 365**, sign in with their
+work or personal Microsoft account, and start using it. There's nothing for them to configure. All AI requests go
+through the **Jarvis Gateway** (`gateway/`), a small service you host on Azure. It holds the LLM provider keys
+(Anthropic, OpenAI, Azure OpenAI), chooses the model and enforces per-user limits.
+See [docs/SAAS_SETUP.md](docs/SAAS_SETUP.md) for the one-time setup: Entra app registration, gateway deployment and
+building the installer.
+
+| Folder | What it is |
+|---|---|
+| `desktop/` | Desktop launcher, PyInstaller recipe, Inno Setup installer script, `build.ps1` |
+| `gateway/` | Jarvis Gateway: the OpenAI-compatible LLM endpoint with Microsoft sign-in, model aliases (`models.yaml`), limits and a Dockerfile |
+| `jarvis_config.json` | Product defaults shipped with the app: Microsoft client ID and gateway URL |
+
 ## Quick start
 
 ```bash

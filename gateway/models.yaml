@@ -1,0 +1,29 @@
+# Jarvis Gateway model catalogue.
+#
+# The desktop app asks for an alias ("model": "jarvis-default"); the gateway decides which provider answers.
+# Change a line here and redeploy the gateway to switch every user to another model - no app update needed.
+# An alias is only offered when its provider's key is set (OPENAI_API_KEY, ANTHROPIC_API_KEY, AZURE_OPENAI_*).
+#
+#   provider:     anthropic | openai | azure_openai
+#   model:        the provider's model ID (for azure_openai: your deployment name)
+#   effort:       anthropic only - low | medium | high | xhigh | max (how hard the model thinks)
+#   drop_params:  request fields to strip for models that reject them (e.g. temperature on reasoning models)
+
+default: jarvis-default
+
+models:
+  jarvis-default:
+    provider: anthropic
+    model: claude-opus-5-5
+    effort: medium
+    description: Main Jarvis brain (Claude Opus 5.5)
+
+  jarvis-openai:
+    provider: openai
+    model: gpt-4o-mini
+    description: OpenAI alternative
+
+  jarvis-azure:
+    provider: azure_openai
+    model: gpt-4o-mini          # Azure deployment name
+    description: Azure OpenAI alternative (data stays in your Azure subscription)

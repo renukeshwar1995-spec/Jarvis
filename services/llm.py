@@ -18,7 +18,7 @@ import os
 import re
 from typing import AsyncIterator
 
-from common.openai_compat import LLMProxyError, OpenAICompatClient
+from common.openai_compat import SIGN_IN_NEEDED, LLMProxyError, OpenAICompatClient, gateway_mode
 
 LLM_CHAT_FAMILY = os.environ.get("LLM_CHAT_FAMILY") or "gpt-4o-mini"
 REASONING_HEADROOM = int(os.environ.get("LLM_REASONING_HEADROOM", "4000"))
@@ -105,8 +105,25 @@ def complete_json_sync(request, prompt: str, system: str, max_tokens: int = 400)
     return _parsed_or_warn(raw, "complete_json_sync")
 
 
+def ai_status() -> dict:
+    """How Jarvis reaches its AI: through the Jarvis Gateway (signed-in users) or a provider key of its own."""
+    if gateway_mode():
+        from common import ms_auth
+        ready = bool(ms_auth.configured() and ms_auth.account())
+        return {"mode": "gateway", "ready": ready, "detail": "" if ready else SIGN_IN_NEEDED}
+    ready = bool((os.environ.get("LLM_API_KEY") or "").strip() or os.environ.get("LLM_BASE_URL"))
+    return {"mode": "direct", "ready": ready, "detail": "" if ready else "Set LLM_API_KEY in .env."}
+
+
 def friendly_error(e: Exception) -> str:
     if isinstance(e, LLMProxyError):
+        if gateway_mode():
+            if e.status_code == 0:
+                return "I can't reach the Jarvis AI service. Check your internet connection and try again."
+            if e.status_code == 401:
+                return SIGN_IN_NEEDED + " Use the Microsoft button at the top right."
+            if e.status_code in (403, 429):
+                return e.detail                 # the gateway's own message: plan / daily limit / organisation
         if e.status_code == 0:
             return "I can't reach the AI service. Check LLM_BASE_URL in .env."
         if e.status_code in (401, 403):

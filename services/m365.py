@@ -33,8 +33,8 @@ def status(request) -> dict:
         return {"connected": False, "error": "Microsoft 365 proxy unreachable"}
 
 
-def connect_url(request, return_url: str) -> str:
-    return get_connect_url(request, return_url=return_url)
+def connect_url(request, return_url: str, kind: str = "work") -> str:
+    return get_connect_url(request, return_url=return_url, kind=kind)
 
 
 def disconnect_account(request) -> None:

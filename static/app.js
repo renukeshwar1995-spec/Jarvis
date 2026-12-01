@@ -112,6 +112,8 @@
     renderIdentity(); checkEditorAccess(); loadBriefing(); loadHistory(); loadSkills(); fetchRoutines();
     const deep = location.hash.slice(1); if (deep && (deep.split("/")[0] === "dashboards" || document.getElementById("view-" + deep.split("/")[0]))) go(deep);
     if (new URLSearchParams(location.search).get("connected")) { toast("Microsoft 365 connected. Jarvis now sees your real inbox and calendar."); history.replaceState({}, "", "/"); }
+    const msError = new URLSearchParams(location.search).get("ms_error");
+    if (msError) { toast("Microsoft sign-in didn't finish: " + msError, true); history.replaceState({}, "", "/"); }
   }
 
   /* ---------- Identity / header ---------- */
@@ -185,14 +187,23 @@
     $("#msBannerBtn").onclick = connectMicrosoft;
     $("#msBannerHide").onclick = () => { state.msBannerHidden = true; b.remove(); };
   }
-  async function connectMicrosoft(e) {
-    const btn = e && e.currentTarget; if (btn) btn.disabled = true;
+  async function startMicrosoftSignIn(kind) {
     try {
-      const { auth_url } = await api("/api/microsoft/connect");
+      const { auth_url } = await api("/api/microsoft/connect?kind=" + encodeURIComponent(kind));
       if (auth_url) { location.href = auth_url; return; }           // Microsoft sign-in, then back to Jarvis
       toast("Couldn't start the Microsoft sign-in. Please try again.", true);
     } catch (err) { toast(err.message, true); }
-    if (btn) btn.disabled = false;
+  }
+  // Personal Microsoft accounts can't grant Teams chat / SharePoint permissions, so ask which kind before signing in.
+  function connectMicrosoft() {
+    modal("Connect Microsoft 365", `<p class="muted" style="margin:0 0 14px">Which Microsoft account do you want Jarvis to use?</p>
+      <div style="display:grid;gap:10px">
+        <button class="btn spark" id="msWork"><b>Work or school account</b>&nbsp;- Outlook, calendar, Teams and SharePoint</button>
+        <button class="btn" id="msPersonal"><b>Personal account</b>&nbsp;- Outlook.com, Hotmail or Live: mail, calendar and OneDrive</button>
+      </div>
+      <p class="muted" style="margin:14px 0 0;font-size:12px">You'll sign in on Microsoft's own page. Jarvis never sees your password, and your mail and calendar stay between this PC and Microsoft.</p>`);
+    $("#msWork").onclick = () => startMicrosoftSignIn("work");
+    $("#msPersonal").onclick = () => startMicrosoftSignIn("personal");
   }
   $("#msBtn").onclick = async (e) => {
     if (!state.ms.connected) return connectMicrosoft(e);

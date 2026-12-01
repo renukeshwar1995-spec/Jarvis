@@ -21,3 +21,8 @@ venv/
 .credentials_cache.json
 # local data
 data/
+
+# gateway / desktop build output
+gateway-data/
+build/
+dist/

@@ -1,0 +1,8 @@
+{
+  "_about": "Product defaults shipped inside the Jarvis installer. Not secrets: the Microsoft app (client) ID and the gateway URL are public identifiers. Real environment variables and %LOCALAPPDATA%\Jarvis\.env override these.",
+  "JARVIS_CLIENT_ID": "",
+  "JARVIS_GATEWAY_URL": "",
+  "JARVIS_GATEWAY_MODEL": "jarvis-default",
+  "LOCAL_DEV": true,
+  "DEMO_MODE": true
+}
